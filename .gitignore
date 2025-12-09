@@ -1,0 +1,18 @@
+# .gitignore
+
+# 1. Security: Never push secrets
+
+# 2. Data: Ignore data and logs
+data/
+airflow/logs/
+airflow/plugins/
+
+# 3. Infrastructure & Docker Volumes
+postgres_data/
+metabase_db/
+metabase.db*
+
+# 4. Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

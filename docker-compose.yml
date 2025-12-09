@@ -1,0 +1,66 @@
+
+
+services:
+  postgres:
+    build: ./postgres
+    container_name: etl_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: analytics_dw
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d analytics_dw"]
+      interval: 10s
+      retries: 10
+
+  airflow:
+    build:
+      context: ./airflow
+      dockerfile: Dockerfile
+    container_name: etl_airflow
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      PYTHONPATH: /opt/airflow:/opt/airflow/etl
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./etl:/opt/airflow/etl
+      - ./data:/opt/airflow/data
+    ports:
+      - "8080:8080"
+    command: >
+      bash -c "
+      airflow db init &&
+      airflow users create
+        --username admin \
+        --password admin \
+        --firstname Air \
+        --lastname Flow \
+        --role Admin \
+        --email admin@example.com || true &&
+      airflow scheduler & airflow webserver
+      "
+
+  metabase:
+    image: metabase/metabase:latest
+    container_name: etl_metabase
+    ports:
+      - "3000:3000"
+    volumes:
+      - metabase_db:/metabase.db
+
+volumes:
+  postgres_data:
+  metabase_db:
